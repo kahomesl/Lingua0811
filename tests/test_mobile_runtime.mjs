@@ -10,6 +10,12 @@ const result = await build({
   entryPoints: [fileURLToPath(new URL('../mobile/src/runtime.js', import.meta.url))],
   bundle: true, write: false, format: 'iife', globalName: 'NativeTest',
   plugins: [{ name: 'native-test-adapter', setup(b) {
+    // Exercise the generic runtime's optional self-hosted and development flows here.
+    // The shipped fork policy is exercised directly by test_mobile_channels.mjs.
+    b.onResolve({ filter: /release-config\.json$/ }, () => ({ path: 'release-config', namespace: 'channel-fixture' }));
+    b.onLoad({ filter: /.*/, namespace: 'channel-fixture' }, () => ({
+      contents: JSON.stringify({ ...releaseConfig, repositoryUpdatesOnly: false }), loader: 'json',
+    }));
     b.onResolve({ filter: /^@(capacitor|capgo)\// }, (args) => ({ path: args.path, namespace: 'mock' }));
     b.onLoad({ filter: /.*/, namespace: 'mock' }, () => ({ contents: `
       export const { Capacitor, CapacitorHttp, registerPlugin, SystemBars, SystemBarType, Preferences, CapacitorUpdater,

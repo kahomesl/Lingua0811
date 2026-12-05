@@ -16,7 +16,8 @@ function release(preview = false) {
 test('stable is the zero-configuration default; own and development have separate address rules', () => {
   assert.equal(normalizeSource().channel, 'stable');
   assert.equal(normalizeSource({ channel: 'bad' }).channel, 'stable');
-  assert.throws(() => normalizeSource({ channel: 'own', ownUrl: 'http://host/' }));
+  assert.equal(normalizeSource({ channel: 'own', ownUrl: 'https://host/' }).channel, 'stable');
+  assert.equal(normalizeSource({ channel: 'development' }).channel, 'stable');
   assert.equal(developmentUrl('http://192.168.1.2:5173/player.html?debug=1#foo'), 'http://192.168.1.2:5173/player.html?debug=1#foo');
   for (const url of ['javascript:alert(1)', 'file:///private', 'https://user:pw@host/']) assert.throws(() => developmentUrl(url));
   assert.notEqual(sourceKey({ channel: 'stable' }), sourceKey({ channel: 'preview' }));
@@ -34,15 +35,11 @@ for (const channel of ['stable', 'preview']) {
     assert.equal(releasePage(channel), `https://github.com/kahomesl/Lingua0811/releases/${channel === 'preview' ? 'tag/pre-release' : 'latest'}`);
   });
 }
-test('self-hosted channel reads its mobile manifest and never queries GitHub', async () => {
-  const result = await fetchSourceManifest({ channel: 'own', ownUrl: 'https://mine.example/lingua/' }, async (url) => {
-    assert.equal(url, 'https://mine.example/lingua/mobile/manifest.json'); return manifest;
-  });
-  assert.match(validateManifest(result.data, result.manifestUrl).url, /mine.example\/lingua\/mobile\/bundle-/);
-  assert.equal(releasePage('own'), 'https://github.com/kahomesl/Lingua0811/releases');
-});
-test('development channel cannot download or fall back through the update resolver', async () => {
-  await assert.rejects(fetchSourceManifest({ channel: 'development' }, () => assert.fail('must not fetch')), /直接加载/);
+test('external sources cannot fetch update manifests', async () => {
+  for (const channel of ['own', 'development']) {
+    await assert.rejects(fetchSourceManifest({ channel, ownUrl: 'https://outside.example/' },
+      () => assert.fail('unexpected network request')), /仅支持本仓库/);
+  }
 });
 test('missing/incomplete/cross-repository assets and mismatched release types are rejected', async () => {
   for (const bad of [{ ...release(), draft: true }, { ...release(), prerelease: true },

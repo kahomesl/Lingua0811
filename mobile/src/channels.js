@@ -5,7 +5,7 @@ export const CHANNELS = [
   { id: 'own', label: '自有分支', description: '从自托管站点的 mobile/manifest.json 检查更新，本地优先。' },
   { id: 'preview', label: '测试分支', description: '从滚动 Pre-release 检查更新，本地优先。' },
   { id: 'development', label: '开发分支', description: '打开调试网页；悬浮按钮可手动缓存前端供离线测试，刷新联网加载且不更新缓存。' },
-];
+].filter(item => !releaseConfig.repositoryUpdatesOnly || ['stable', 'preview'].includes(item.id));
 export const CHANNEL_KEY = 'lingua.channel';
 export const OWN_KEY = 'lingua.own-url';
 export const DEV_KEY = 'lingua.development-url';
@@ -74,6 +74,9 @@ function releaseAsset(release, name) {
 
 /** getJson is native HTTP in the app, injected in tests. No credentials are sent to GitHub. */
 export async function fetchSourceManifest(source, getJson) {
+  if (releaseConfig.repositoryUpdatesOnly && !CHANNELS.some(item => item.id === source.channel)) {
+    throw Error('仅支持本仓库的发布渠道');
+  }
   if (source.channel === 'development') throw Error('开发分支直接加载远端网页，不使用离线更新');
   if (source.channel === 'own') {
     const manifestUrl = new URL('mobile/manifest.json', normalizeTarget(source.ownUrl)).href;
