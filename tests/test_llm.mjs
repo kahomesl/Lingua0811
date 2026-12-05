@@ -115,3 +115,24 @@ test('streaming parser accepts split chunks and a final line without a newline',
   } }), { headers: { 'Content-Type': 'text/event-stream' } }));
   assert.equal(await chatStream({ messages }), '完整讲解');
 });
+
+test('DeepSeek sends a single Bearer prefix for the key and copied header formats', async (t) => {
+  config.baseUrl = 'https://api.deepseek.com';
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    assert.equal(url, 'https://api.deepseek.com/v1/chat/completions');
+    return init.headers.Authorization === 'Bearer sk-example'
+      ? reply('{"ok":true}') : new Response('', { status: 401 });
+  });
+  for (config.apiKey of ['sk-example', 'Bearer sk-example', 'Authorization: Bearer sk-example', '"sk-example"', '\u200bsk-example\u200b']) {
+    assert.equal(await probe(), '{"ok":true}');
+  }
+});
+
+test('DeepSeek rejects empty or malformed credentials locally', async (t) => {
+  config.baseUrl = 'https://api.deepseek.com';
+  const request = t.mock.method(globalThis, 'fetch', async () => reply('unexpected'));
+  for (config.apiKey of ['', 'Bearer ', 'sk-ex ample', 'sk-abc\nAuthorization: extra']) {
+    await assert.rejects(probe(), /API Key/);
+  }
+  assert.equal(request.mock.callCount(), 0);
+});

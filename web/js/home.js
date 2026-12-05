@@ -749,20 +749,19 @@ function llmPane() {
   state.setAttribute('role', 'status');
   state.hidden = true;
 
-  body.append(
-    inputField('接口地址', {
+  const address = inputField('接口地址', {
       value: config.baseUrl, placeholder: 'https://api.example.com/v1',
       onInput: (v) => setConfig({ baseUrl: v }),
-    }),
-    inputField('API Key', {
+    });
+  const credential = inputField('API Key', {
       value: config.apiKey, placeholder: 'sk-…', secret: true,
       onInput: (v) => setConfig({ apiKey: v }),
-    }),
-    inputField('模型名', {
+    });
+  const modelName = inputField('模型名', {
       value: config.model, placeholder: 'deepseek-v4-flash',
       onInput: (v) => setConfig({ model: v }),
-    }),
-  );
+    });
+  body.append(address, credential, modelName);
 
   const test = button('测试连接', {
     main: true, glyph: 'i-check',
@@ -771,6 +770,8 @@ function llmPane() {
       state.textContent = '正在测试连接…';
       test.disabled = true;
       try {
+        // Some Android autofill providers update the field without an input event.
+        setConfig({ baseUrl: address.input.value, apiKey: credential.input.value, model: modelName.input.value });
         await probe();
         state.textContent = '连接成功';
       } catch (err) {

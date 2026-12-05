@@ -101,7 +101,17 @@ async function send(body, signal) {
   ensureReady();
   const endpoint = endpointOf();
   const headers = { 'Content-Type': 'application/json' };
-  if (config.apiKey) headers.Authorization = 'Bearer ' + String(config.apiKey).trim();
+  let key = String(config.apiKey || '').trim();
+  if (/^https:\/\/api\.deepseek\.com(?::443)?\//i.test(endpoint)) {
+    key = key.replace(/[\u200b\ufeff]/g, '').trim()
+      .replace(/^Authorization:\s*/i, '').replace(/^Bearer(?:\s+|$)/i, '').trim()
+      .replace(/^(["'])(.*)\1$/, '$2');
+    if (!key) throw new LLMError('请在「设置 → 大模型」填写 DeepSeek API Key', 400);
+    if (!/^[A-Za-z0-9._~+/=-]+$/.test(key)) {
+      throw new LLMError('DeepSeek API Key 含有异常字符，请复制完整密钥或 Bearer 请求头', 400);
+    }
+  }
+  if (key) headers.Authorization = 'Bearer ' + key;
   try {
     return await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify(body), signal });
   } catch (err) {

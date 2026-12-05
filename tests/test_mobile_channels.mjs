@@ -10,7 +10,7 @@ const manifest = { schema: 1, appId: 'app.linguatrack.mobile', nativeRevision: N
 function release(preview = false) {
   const tag = preview ? 'pre-release' : 'v1.2.0';
   return { tag_name: tag, prerelease: preview, draft: false, assets: ['manifest.json', manifest.bundle].map((name, id) => ({
-    id, name, browser_download_url: `https://github.com/RzMY/Lingua/releases/download/${tag}/${name}`,
+    id, name, browser_download_url: `https://github.com/kahomesl/Lingua0811/releases/download/${tag}/${name}`,
   })) };
 }
 test('stable is the zero-configuration default; own and development have separate address rules', () => {
@@ -31,7 +31,7 @@ for (const channel of ['stable', 'preview']) {
     assert.match(calls[1], /manifest.json\?asset=0$/);
     assert.equal(validateManifest(result.data, result.manifestUrl, result.bundleUrl).version, version);
     assert.match(result.bundleUrl, new RegExp(`/releases/download/${channel === 'preview' ? 'pre-release' : 'v1.2.0'}/`));
-    assert.equal(releasePage(channel), `https://github.com/RzMY/Lingua/releases/${channel === 'preview' ? 'tag/pre-release' : 'latest'}`);
+    assert.equal(releasePage(channel), `https://github.com/kahomesl/Lingua0811/releases/${channel === 'preview' ? 'tag/pre-release' : 'latest'}`);
   });
 }
 test('self-hosted channel reads its mobile manifest and never queries GitHub', async () => {
@@ -39,7 +39,7 @@ test('self-hosted channel reads its mobile manifest and never queries GitHub', a
     assert.equal(url, 'https://mine.example/lingua/mobile/manifest.json'); return manifest;
   });
   assert.match(validateManifest(result.data, result.manifestUrl).url, /mine.example\/lingua\/mobile\/bundle-/);
-  assert.equal(releasePage('own'), 'https://github.com/RzMY/Lingua/releases');
+  assert.equal(releasePage('own'), 'https://github.com/kahomesl/Lingua0811/releases');
 });
 test('development channel cannot download or fall back through the update resolver', async () => {
   await assert.rejects(fetchSourceManifest({ channel: 'development' }, () => assert.fail('must not fetch')), /直接加载/);
@@ -50,6 +50,6 @@ test('missing/incomplete/cross-repository assets and mismatched release types ar
     await assert.rejects(fetchSourceManifest({ channel: 'stable' }, async () => bad));
   }
   await assert.rejects(fetchSourceManifest({ channel: 'preview' }, async () => release(false)));
-  assert.throws(() => validateManifest(manifest, 'https://github.com/RzMY/Lingua/releases/download/v1/manifest.json',
+  assert.throws(() => validateManifest(manifest, 'https://github.com/kahomesl/Lingua0811/releases/download/v1/manifest.json',
     `https://github.com/RzMY/Other/releases/download/v1/${manifest.bundle}`));
 });
